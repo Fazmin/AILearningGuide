@@ -18,22 +18,25 @@ function splitTrackRows<T>(items: T[]): T[][] {
 function MapNodeButton({
   module,
   state,
+  isUpNext,
   onOpen,
 }: {
   module: RegisteredModule;
   state: string;
+  isUpNext?: boolean;
   onOpen: (id: string) => void;
 }) {
   return (
     <button
       type="button"
-      className={`map-node ${state}`}
+      className={`map-node ${state}${isUpNext ? " is-upnext" : ""}`}
       style={{ "--module-accent": module.accent } as React.CSSProperties}
       onClick={() => onOpen(module.id)}
     >
       <span>{state === "is-done" ? <Check /> : String(module.order).padStart(2, "0")}</span>
       <strong>{module.title}</strong>
       <small>{module.estimatedMinutes} min</small>
+      {isUpNext && <em className="map-node__badge">Up next</em>}
     </button>
   );
 }
@@ -101,12 +104,13 @@ export function HomeScreen() {
             </div>
           </div>
           {visited.length > 0 && upNext && upNext.id !== continueModule.id && (
-            <p className="home-upnext">
-              Next in the sequence:{" "}
+            <div className="home-upnext">
+              <span>Next in sequence</span>
               <button type="button" onClick={() => openModule(upNext.id)}>
-                Lab {String(upNext.order).padStart(2, "0")} · {upNext.title}
+                <span>Lab {String(upNext.order).padStart(2, "0")} · {upNext.title}</span>
+                <ArrowRight />
               </button>
-            </p>
+            </div>
           )}
         </div>
 
@@ -158,6 +162,8 @@ export function HomeScreen() {
         <div className="map-tracks">
           {moduleGroups.map((group, groupIndex) => {
             const groupModules = modulesInGroup(group.id);
+            const groupCompleted = groupModules.filter((module) => progress[module.id]?.completed).length;
+            const groupMinutes = groupModules.reduce((total, module) => total + module.estimatedMinutes, 0);
             const rows = splitTrackRows(groupModules);
             return (
               <section
@@ -167,7 +173,13 @@ export function HomeScreen() {
               >
                 <div className="track-label">
                   <span>{groupIndex + 1}</span>
-                  <div><h3>{group.title}</h3><p>{group.description}</p></div>
+                  <div>
+                    <h3>{group.title}</h3>
+                    <p>{group.description}</p>
+                    <small className={`track-meta${groupCompleted === groupModules.length && groupModules.length > 0 ? " is-done" : ""}`}>
+                      {groupCompleted}/{groupModules.length} done · {groupMinutes} min
+                    </small>
+                  </div>
                 </div>
                 <div className="track-lines">
                   {rows.map((row) => (
@@ -183,6 +195,7 @@ export function HomeScreen() {
                             key={module.id}
                             module={module}
                             state={state}
+                            isUpNext={!finished && upNext?.id === module.id}
                             onOpen={openModule}
                           />
                         );

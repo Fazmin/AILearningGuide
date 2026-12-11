@@ -1,4 +1,4 @@
-import { Check, CircleHelp, RotateCcw } from "lucide-react";
+import { Check, CircleHelp, RotateCcw, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { checkpointQuestions, shuffleCheckpoint } from "@app/module-sdk";
 import type { RegisteredModule } from "@app/modules/registry";
@@ -60,7 +60,8 @@ export function Checkpoint({ module }: { module: RegisteredModule }) {
                 >
                   <i>{String.fromCharCode(65 + index)}</i>
                   <span>{option}</span>
-                  {revealed && index === answer && <Check />}
+                  {revealed && index === answer && <Check aria-hidden="true" />}
+                  {revealed && pick === index && index !== answer && <X aria-hidden="true" className="checkpoint__wrong-icon" />}
                 </button>
               ))}
             </div>

@@ -1,14 +1,18 @@
 import {
   ArrowLeft,
+  ArrowRight,
   Bookmark,
   BookmarkCheck,
   Check,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  Eye,
   FlaskConical,
   History,
   ListTree,
+  Maximize2,
+  Minimize2,
   Square,
   Volume2,
   X,
@@ -25,7 +29,7 @@ import {
   useState,
 } from "react";
 import type { ComponentPropsWithoutRef, KeyboardEvent, ReactNode } from "react";
-import type { ExplanationMode, LabScene } from "@app/module-sdk";
+import { explanationModeLabel, explanationModes, type ExplanationMode, type LabScene } from "@app/module-sdk";
 import type { RegisteredModule } from "@app/modules/registry";
 import { modules } from "@app/modules/registry";
 import { placeScenes } from "@app/lib/lab-scenes";
@@ -296,6 +300,12 @@ export function LearnPanel({
 }) {
   const mode = useAppStore((state) => state.mode);
   const setMode = useAppStore((state) => state.setMode);
+  const learnExpanded = useAppStore((state) => state.learnExpanded);
+  const setLearnExpanded = useAppStore((state) => state.setLearnExpanded);
+  const setLearnOpen = useAppStore((state) => state.setLearnOpen);
+  const openModule = useAppStore((state) => state.openModule);
+  const toggleModuleComplete = useAppStore((state) => state.toggleModuleComplete);
+  const completed = useAppStore((state) => Boolean(state.progress[module.id]?.completed));
   const searchFocus = useAppStore((state) => state.searchFocus);
   const setSearchFocus = useAppStore((state) => state.setSearchFocus);
   const setView = useAppStore((state) => state.setView);
@@ -303,6 +313,9 @@ export function LearnPanel({
   const bookmarks = useAppStore((state) => state.bookmarks);
   const toggleBookmark = useAppStore((state) => state.toggleBookmark);
   const setReadingPosition = useAppStore((state) => state.setReadingPosition);
+  const moduleIndex = modules.findIndex((item) => item.id === module.id);
+  const previousModule = moduleIndex > 0 ? modules[moduleIndex - 1] : undefined;
+  const nextModule = moduleIndex >= 0 ? modules[moduleIndex + 1] : undefined;
   const isLastModule = modules[modules.length - 1]?.id === module.id;
   const Content = module.content[mode];
   const [showGlossary, setShowGlossary] = useState(false);
@@ -397,6 +410,20 @@ export function LearnPanel({
   };
 
   useEffect(() => () => stopSpeaking(), []);
+
+  useEffect(() => {
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape" || contentsOpen) return;
+      const isOverlaid =
+        (typeof window.matchMedia === "function" && window.matchMedia("(max-width: 1050px)").matches) ||
+        document.documentElement.dataset.textSize === "large";
+      if (!isOverlaid) return;
+      event.stopPropagation();
+      setLearnOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [contentsOpen, setLearnOpen]);
 
   useEffect(() => {
     stopSpeaking();
@@ -496,9 +523,20 @@ export function LearnPanel({
   return (
     <aside ref={panelRef} className="learn-panel" aria-label={`Learn about ${module.title}`}>
       <div className="learn-panel__header">
-        <div>
+        <div className="learn-panel__title">
           <span>Learn / {learnModeLabel[mode]}</span>
-          <strong>Keep the idea beside the experiment.</strong>
+          <div className="learn-mode-switch" role="group" aria-label="Explanation mode">
+            {explanationModes.map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={mode === value}
+                onClick={() => setMode(value)}
+              >
+                {explanationModeLabel[value]}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="learn-panel__actions">
           <button
@@ -529,6 +567,23 @@ export function LearnPanel({
             <span>Glossary</span>
             <small>{module.glossary.length}</small>
           </button>
+          <IconButton
+            label={learnExpanded ? "Restore Learn panel width" : "Expand Learn panel"}
+            tooltipAlign="end"
+            className="learn-expand"
+            aria-pressed={learnExpanded}
+            onClick={() => setLearnExpanded(!learnExpanded)}
+          >
+            {learnExpanded ? <Minimize2 /> : <Maximize2 />}
+          </IconButton>
+          <IconButton
+            label="Close Learn panel"
+            tooltipAlign="end"
+            className="learn-close"
+            onClick={() => setLearnOpen(false)}
+          >
+            <X />
+          </IconButton>
         </div>
       </div>
       {showGlossary && (
@@ -586,40 +641,89 @@ export function LearnPanel({
           onClose={closeContents}
         />
         <div className="learn-panel__scroll" ref={scrollRef}>
-          <div className="objectives">
-            <span>After this lab, you can</span>
-            {module.objectives.map((objective) => <p key={objective}><CheckCircle2 />{objective}</p>)}
+          <div className="learn-panel__content">
+            <div className="objectives">
+              <span>After this lab, you can</span>
+              {module.objectives.map((objective) => <p key={objective}><CheckCircle2 />{objective}</p>)}
+            </div>
+            <LearnHeadingContext.Provider value={headingContext}>
+              <article className="learn-copy">{lesson}</article>
+            </LearnHeadingContext.Provider>
+            <div data-search-target="checkpoint" data-learn-section="Checkpoint" data-learn-level="2" data-learn-extra="">
+              <Checkpoint key={module.id} module={module} />
+            </div>
+            {module.references && module.references.length > 0 && (
+              <section className="references" aria-labelledby={`references-${module.id}`}>
+                <h2 id={`references-${module.id}`} data-learn-section="References" data-learn-level="2" data-learn-extra="">References</h2>
+                <ol>
+                  {module.references.map((reference) => (
+                    <li key={reference.url}>
+                      <a href={reference.url} target="_blank" rel="noreferrer">{reference.title}</a>
+                      <span>{reference.authors} ({reference.year}). {reference.source}.</span>
+                      <p>{reference.note}</p>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
+            <footer className="learn-footer" aria-label="Lesson wrap-up">
+              <div className="learn-footer__status">
+                <div>
+                  <strong>{completed ? "Lab completed" : "Finished with this lab?"}</strong>
+                  <span>{completed ? "Marked complete in your progress." : "Mark it complete to track your path."}</span>
+                </div>
+                <button
+                  type="button"
+                  className={`complete-action${completed ? " is-complete" : ""}`}
+                  aria-pressed={completed}
+                  onClick={() => toggleModuleComplete(module.id)}
+                >
+                  {completed ? <Check /> : <Eye />}
+                  <span>{completed ? "Completed" : "Mark complete"}</span>
+                </button>
+              </div>
+              {(previousModule || nextModule) && (
+                <nav className="learn-footer__nav" aria-label="Adjacent labs">
+                  {previousModule ? (
+                    <button
+                      type="button"
+                      className="learn-footer__prev"
+                      onClick={() => openModule(previousModule.id)}
+                    >
+                      <ArrowLeft />
+                      <span>
+                        <small>Previous lab</small>
+                        <strong>Lab {sectionNumber(previousModule.order)} · {previousModule.title}</strong>
+                      </span>
+                    </button>
+                  ) : <span />}
+                  {nextModule && (
+                    <button
+                      type="button"
+                      className="learn-footer__next"
+                      onClick={() => openModule(nextModule.id)}
+                    >
+                      <span>
+                        <small>Next lab</small>
+                        <strong>Lab {sectionNumber(nextModule.order)} · {nextModule.title}</strong>
+                      </span>
+                      <ArrowRight />
+                    </button>
+                  )}
+                </nav>
+              )}
+            </footer>
+            {isLastModule && (
+              <section className="end-of-path" aria-labelledby={`end-of-path-${module.id}`}>
+                <strong id={`end-of-path-${module.id}`}>That was the last lab.</strong>
+                <p>
+                  You’ve reached the end of the learning path. Open any lab from the learning map to retake its
+                  checkpoint or try a different experiment, or export your progress from Settings.
+                </p>
+                <button type="button" onClick={() => setView("home")}>Back to the learning map</button>
+              </section>
+            )}
           </div>
-          <LearnHeadingContext.Provider value={headingContext}>
-            <article className="learn-copy">{lesson}</article>
-          </LearnHeadingContext.Provider>
-          <div data-search-target="checkpoint" data-learn-section="Checkpoint" data-learn-level="2" data-learn-extra="">
-            <Checkpoint key={module.id} module={module} />
-          </div>
-          {module.references && module.references.length > 0 && (
-            <section className="references" aria-labelledby={`references-${module.id}`}>
-              <h2 id={`references-${module.id}`} data-learn-section="References" data-learn-level="2" data-learn-extra="">References</h2>
-              <ol>
-                {module.references.map((reference) => (
-                  <li key={reference.url}>
-                    <a href={reference.url} target="_blank" rel="noreferrer">{reference.title}</a>
-                    <span>{reference.authors} ({reference.year}). {reference.source}.</span>
-                    <p>{reference.note}</p>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )}
-          {isLastModule && (
-            <section className="end-of-path" aria-labelledby={`end-of-path-${module.id}`}>
-              <strong id={`end-of-path-${module.id}`}>That was the last lab.</strong>
-              <p>
-                You’ve reached the end of the learning path. Open any lab from the learning map to retake its
-                checkpoint or try a different experiment, or export your progress from Settings.
-              </p>
-              <button type="button" onClick={() => setView("home")}>Back to the learning map</button>
-            </section>
-          )}
         </div>
         {/* Laid over the text rather than in it, so it can go away without moving what is being read. */}
         {resumeEntry && (

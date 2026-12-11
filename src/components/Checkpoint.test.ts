@@ -107,4 +107,13 @@ describe("Checkpoint", () => {
     expect(container.textContent).toContain("You missed this one the first time.");
     expect(container.querySelector(".checkpoint__summary")?.textContent).toContain("1 of 3 correct on the first try");
   });
+
+  it("shows a non-color X icon on a wrong selection alongside the check on the right option", () => {
+    mount(fake(questions));
+    const wrong = shuffleCheckpoint(questions[0], "module-test:0").options.find((option) => option !== correctText(0))!;
+    choose(0, wrong);
+    const firstQuestion = container.querySelectorAll(".checkpoint__question")[0];
+    expect(firstQuestion.querySelector(".is-wrong .checkpoint__wrong-icon")).not.toBeNull();
+    expect(firstQuestion.querySelector(".is-correct svg")).not.toBeNull();
+  });
 });

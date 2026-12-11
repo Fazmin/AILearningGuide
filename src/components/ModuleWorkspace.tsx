@@ -9,7 +9,6 @@ import {
   Copy,
   Eye,
   Info,
-  Maximize2,
   MessageCircle,
   PanelRightClose,
   PanelRightOpen,
@@ -27,7 +26,6 @@ import type { LocalChatChunk } from "@app/lib/local-ai";
 import type { LabScene, ModuleState } from "@app/module-sdk";
 import { CardInfoProvider, checkpointQuestions } from "@app/module-sdk";
 import type { RegisteredModule } from "@app/modules/registry";
-import { modules } from "@app/modules/registry";
 import { sceneState } from "@app/lib/lab-scenes";
 import type { LearnEntry } from "@app/lib/learn-sections";
 import { encodeState } from "@app/lib/math";
@@ -357,7 +355,6 @@ export function ModuleWorkspace({ module }: { module: RegisteredModule }) {
   const [shownScene, setShownScene] = useState<ShownScene | null>(null);
   const sceneBannerRef = useRef<HTMLDivElement>(null);
   const pendingLabFrame = useRef(0);
-  const moduleIndex = modules.findIndex((item) => item.id === module.id);
   const checkpointTotal = checkpointQuestions(module).length;
   const checkpointTallyNow = checkpointTally(progress?.checkpointResults, checkpointTotal);
   const checkpointBadge =
@@ -367,8 +364,7 @@ export function ModuleWorkspace({ module }: { module: RegisteredModule }) {
           label: checkpointTotal > 1 ? `${checkpointTallyNow.correct}/${checkpointTotal}` : "",
         }
       : null;
-  const previousModule = modules[moduleIndex - 1];
-  const nextModule = modules[moduleIndex + 1];
+  const aiGuideReady = store.localModelReady || store.provider !== "none";
 
   useEffect(() => {
     if (!toast) return;
@@ -533,8 +529,9 @@ export function ModuleWorkspace({ module }: { module: RegisteredModule }) {
         <div className="module-actions">
           <button
             type="button"
-            className="open-guide"
+            className={`open-guide${aiGuideReady ? " is-ready" : ""}${store.chatOpen ? " is-open" : ""}`}
             aria-label={store.chatOpen ? "Close guide" : "Ask the guide"}
+            aria-pressed={store.chatOpen}
             onClick={() => store.setChatOpen(!store.chatOpen)}
           >
             <MessageCircle /><span>{store.chatOpen ? "Close guide" : "Ask the guide"}</span>
@@ -550,12 +547,13 @@ export function ModuleWorkspace({ module }: { module: RegisteredModule }) {
             <span>{progress?.completed ? "Completed" : "Mark complete"}</span>
           </button>
           <IconButton
-            label={!store.learnOpen ? "Show Learn panel" : store.learnExpanded ? "Hide Learn panel" : "Expand Learn panel"}
+            label={store.learnOpen ? "Hide Learn panel" : "Show Learn panel"}
             tooltipAlign="end"
-            className="learn-toggle"
-            onClick={store.cycleLearnPanel}
+            className={`learn-toggle${store.learnOpen ? " is-active" : ""}`}
+            aria-pressed={store.learnOpen}
+            onClick={() => store.setLearnOpen(!store.learnOpen)}
           >
-            {!store.learnOpen ? <PanelRightOpen /> : store.learnExpanded ? <PanelRightClose /> : <Maximize2 />}
+            {store.learnOpen ? <PanelRightClose /> : <PanelRightOpen />}
           </IconButton>
         </div>
       </header>
@@ -609,8 +607,23 @@ export function ModuleWorkspace({ module }: { module: RegisteredModule }) {
             </div>
           </div>
           <div className="step-instruction" key={`${module.id}-${currentStep}`} aria-live="polite">
-            <span>Try this</span>
-            <p>{stepInstruction}</p>
+            <span className="step-instruction__badge">Try this</span>
+            <div className="step-instruction__body">
+              <strong className="step-instruction__step">
+                Step {currentStep + 1} of {module.steps.length} · {module.steps[currentStep]}
+              </strong>
+              <p>{stepInstruction}</p>
+            </div>
+            {currentStep < module.steps.length - 1 && (
+              <button
+                type="button"
+                className="step-instruction__next"
+                onClick={() => store.setCurrentStep(module.id, currentStep + 1)}
+              >
+                <span>Next step</span>
+                <ArrowRight />
+              </button>
+            )}
           </div>
           <div
             ref={exploreScrollRef}
@@ -664,23 +677,25 @@ export function ModuleWorkspace({ module }: { module: RegisteredModule }) {
         </section>
 
         {store.learnOpen && (
-          <LearnPanel
-            module={module}
-            onSectionChange={setLearnSection}
-            activeSceneId={shownScene?.scene.id ?? null}
-            onShowScene={showScene}
-          />
+          <>
+            <div
+              className="learn-overlay-scrim"
+              aria-hidden="true"
+              onClick={() => store.setLearnOpen(false)}
+            />
+            <LearnPanel
+              module={module}
+              onSectionChange={setLearnSection}
+              activeSceneId={shownScene?.scene.id ?? null}
+              onShowScene={showScene}
+            />
+          </>
         )}
         {store.chatOpen && <GuidePanel module={module} currentStep={currentStep} currentState={currentState} />}
       </div>
 
       {toast && <ShareToast text={toast} />}
       <div className="sr-only" aria-live="polite">{announcement}</div>
-
-      <div className="module-edge-nav" aria-label="Adjacent modules">
-        {previousModule && <button type="button" onClick={() => store.openModule(previousModule.id)}><ArrowLeft /><span>Previous lab</span><strong>{previousModule.title}</strong></button>}
-        {nextModule && <button type="button" onClick={() => store.openModule(nextModule.id)}><span>Next lab</span><strong>{nextModule.title}</strong><ArrowRight /></button>}
-      </div>
     </main>
   );
 }

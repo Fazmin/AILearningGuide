@@ -159,3 +159,47 @@ describe("Picking up where you left off", () => {
     expect(container.querySelector(".learn-resume")).toBeNull();
   });
 });
+
+describe("Learn panel controls and wrap-up", () => {
+  it("splits Show/Hide in the header from Expand/Restore inside the Learn panel", () => {
+    mount();
+    const expand = container.querySelector<HTMLButtonElement>(".learn-expand");
+    expect(expand).not.toBeNull();
+    expect(state().learnExpanded).toBe(false);
+    click(expand);
+    expect(state().learnExpanded).toBe(true);
+    click(expand);
+    expect(state().learnExpanded).toBe(false);
+
+    const toggle = container.querySelector<HTMLButtonElement>(".learn-toggle");
+    expect(toggle).not.toBeNull();
+    click(toggle);
+    expect(state().learnOpen).toBe(false);
+    click(toggle);
+    expect(state().learnOpen).toBe(true);
+  });
+
+  it("offers Mark complete and adjacent lab links in the end-of-lesson footer", () => {
+    mount();
+    const footer = container.querySelector(".learn-footer");
+    expect(footer).not.toBeNull();
+    const completeBtn = footer!.querySelector<HTMLButtonElement>(".complete-action");
+    expect(completeBtn?.getAttribute("aria-pressed")).toBe("false");
+    click(completeBtn);
+    expect(state().progress[lab.id]?.completed).toBe(true);
+
+    const nextBtn = footer!.querySelector<HTMLButtonElement>(".learn-footer__next");
+    expect(nextBtn).not.toBeNull();
+    click(nextBtn);
+    expect(state().activeModuleId).not.toBe(lab.id);
+  });
+
+  it("advances to the next step from the Try this banner", () => {
+    useAppStore.getState().setCurrentStep(lab.id, 0);
+    mount();
+    const nextStep = container.querySelector<HTMLButtonElement>(".step-instruction__next");
+    expect(nextStep).not.toBeNull();
+    click(nextStep);
+    expect(state().progress[lab.id]?.currentStep).toBe(1);
+  });
+});
