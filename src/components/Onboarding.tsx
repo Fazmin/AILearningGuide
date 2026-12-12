@@ -7,21 +7,20 @@ import {
   Laptop,
   MessageSquareText,
   MousePointer2,
-  ShieldCheck,
 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { localAiAvailable } from "@app/lib/local-ai";
 import { ONBOARDING_SAMPLE } from "@app/lib/onboarding-sample";
 import { fontScaleForStep, useAppStore } from "@app/store/app-store";
-import { explanationModes, type ExplanationMode } from "@app/module-sdk";
+import { explanationModeLabel, explanationModes, type ExplanationMode } from "@app/module-sdk";
 import { shouldShowOnboarding } from "@app/store/onboarding";
 import { palettes, Switch } from "./AccessibilityPopover";
 
 type GuideDestination = "local" | "cloud";
 
 const steps = [
-  { id: "modes", title: "Choose how explanations read" },
+  { id: "modes", title: "Pick your level" },
   { id: "guide", title: "An optional guide, if you want one" },
   { id: "access", title: "Make it comfortable to read" },
 ] as const;
@@ -33,19 +32,11 @@ const destinationLabel: Record<GuideDestination, string> = {
   cloud: "Cloud providers",
 };
 
-const modeCopy: Record<ExplanationMode, { label: string; lead: string }> = {
-  simple: {
-    label: "Simple",
-    lead: "Written so an 8th grader can follow. Short sentences under 20 words, everyday comparisons for every big idea, and terms explained the moment they appear.",
-  },
-  plain: {
-    label: "Plain",
-    lead: "Written at a grade 8 to 10 reading level. Starts with the big picture, then everyday words, examples and short stories, a concrete nudge to try, and misconceptions corrected in place.",
-  },
-  standard: {
-    label: "Standard",
-    lead: "Uses the technical vocabulary. Compact definitions, mechanisms, limitations, and links between ideas.",
-  },
+/** One short line per level. The example under the cards shows the rest. */
+const modeHint: Record<ExplanationMode, string> = {
+  simple: "Short sentences and everyday comparisons.",
+  plain: "Everyday words, with examples.",
+  standard: "Technical terms and compact definitions.",
 };
 
 /** The sample text carries the lesson's own **bold**, `code`, and *italic* marks. */
@@ -68,7 +59,7 @@ function focusableIn(container: HTMLElement) {
 }
 
 /**
- * The first-run welcome tour: the two explanation modes, the optional guide, and accessibility.
+ * The first-run welcome tour: the three explanation levels, the optional guide, and accessibility.
  * It reads and writes the same store state as Settings and the accessibility menu, so nothing here
  * keeps a copy of a setting. It shows for a learner with no history who has not finished it, and on
  * demand from Settings > About.
@@ -263,33 +254,28 @@ function ModesStep({ mode, onChoose }: { mode: ExplanationMode; onChoose: (mode:
   return (
     <>
       <p className="onboarding__lead">
-        Every lab explains each idea three ways. Below is one idea written all three ways. Pick the one you would
-        rather read. You can switch at any time, and your experiments stay as they are.
+        Every lab covers the same ideas at three levels. Pick one. You can switch at any time.
       </p>
-      <p className="onboarding__source">
-        All three samples are from the lab {ONBOARDING_SAMPLE.moduleTitle}, section “{ONBOARDING_SAMPLE.section}”.
-      </p>
-      <div className="onboarding-modes" role="group" aria-label="Choose an explanation mode">
+      <div className="onboarding-modes" role="group" aria-label="Choose a level">
         {explanationModes.map((value) => {
           const selected = mode === value;
           return (
-            <div key={value} className={`onboarding-mode${selected ? " is-selected" : ""}`}>
-              <div className="onboarding-mode__top">
-                <h3>{modeCopy[value].label}</h3>
-                <button type="button" className="onboarding-mode__choose" aria-pressed={selected} onClick={() => onChoose(value)}>
+            <button key={value} type="button" className="onboarding-mode" aria-pressed={selected} onClick={() => onChoose(value)}>
+              <span className="onboarding-mode__label">
+                <span className="onboarding-mode__mark" aria-hidden="true">
                   {selected && <Check />}
-                  Use {modeCopy[value].label}
-                </button>
-              </div>
-              <p className="onboarding-mode__lead">{modeCopy[value].lead}</p>
-              <p className="onboarding-mode__sample">{renderInline(ONBOARDING_SAMPLE[value])}</p>
-            </div>
+                </span>
+                {explanationModeLabel[value]}
+              </span>
+              <span className="onboarding-mode__hint">{modeHint[value]}</span>
+            </button>
           );
         })}
       </div>
-      <p className="privacy-note">
-        <ShieldCheck /> All three modes cover the same learning objectives.
-      </p>
+      <figure className="onboarding-sample">
+        <figcaption>Example from the {ONBOARDING_SAMPLE.moduleTitle} lab</figcaption>
+        <p aria-live="polite">{renderInline(ONBOARDING_SAMPLE[mode])}</p>
+      </figure>
     </>
   );
 }
@@ -309,7 +295,7 @@ function GuideStep({
     <>
       <p className="onboarding__lead">
         Each lab has a topic guide: a chat that can answer questions about the lab you are in. It is optional. The labs,
-        both explanation modes, checkpoints, and bookmarks all work without it, and you can set it up at any time in
+        all three levels, checkpoints, and bookmarks all work without it, and you can set it up at any time in
         Settings, under Local model or Cloud providers.
       </p>
       <div className="onboarding-options">

@@ -96,7 +96,7 @@ describe("when it shows", () => {
     const label = document.getElementById(labelId);
     expect(label?.tagName).toBe("H2");
     expect(label?.textContent).toContain("Step 1 of 3");
-    expect(label?.textContent).toContain("Choose how explanations read");
+    expect(label?.textContent).toContain("Pick your level");
   });
 
   it("stays away from a learner who already has progress, bookmarks, or saved lab state", () => {
@@ -166,36 +166,49 @@ describe("moving through the three steps", () => {
   });
 });
 
-describe("step 1: the three explanation modes", () => {
-  it("shows the real Simple, Plain and Standard paragraphs from the lab", () => {
+describe("step 1: the three explanation levels", () => {
+  // Marks are stripped when rendered, so compare against each example without them.
+  const unmarked = (sample: string) => sample.replace(/[*`]/g, "");
+  const example = () => dialog()!.querySelector(".onboarding-sample p");
+
+  it("offers three short choices and one example, in the level that is picked", () => {
     mount();
-    const text = dialog()!.textContent ?? "";
-    // The sample paragraph is plain text up to its first mark, so its opening sentence renders verbatim.
-    // Marks are stripped when rendered, so compare each sample's opening sentence without them.
-    const unmarked = (sample: string) => sample.replace(/[*`]/g, "");
-    expect(text).toContain(unmarked(ONBOARDING_SAMPLE.simple.split(". ")[0]));
-    expect(text).toContain(unmarked(ONBOARDING_SAMPLE.plain.split(". ")[0]));
-    expect(text).toContain(unmarked(ONBOARDING_SAMPLE.simple.split(". ")[3]));
-    expect(text).toContain("That loop is what autoregressive means.");
-    expect(text).toContain(ONBOARDING_SAMPLE.moduleTitle);
-    // The lesson's own bold and code marks are rendered, not shown as raw punctuation.
-    expect(text).not.toContain("**");
-    expect(dialog()!.querySelector(".onboarding-mode__sample code")?.textContent).toContain("exp(z_i / T)");
+    expect(dialog()!.querySelectorAll(".onboarding-mode")).toHaveLength(3);
+    expect(dialog()!.querySelectorAll(".onboarding-sample")).toHaveLength(1);
+    expect(example()?.textContent).toBe(unmarked(ONBOARDING_SAMPLE.plain));
+    expect(dialog()!.textContent).toContain(ONBOARDING_SAMPLE.moduleTitle);
+    // The lesson's own bold marks are rendered, not shown as raw punctuation.
+    expect(example()?.textContent).not.toContain("**");
+    expect(example()?.querySelector("strong")?.textContent).toBe("language model");
+  });
+
+  it("swaps the example when another level is picked", () => {
+    mount();
+    press("Standard");
+    expect(example()?.textContent).toBe(unmarked(ONBOARDING_SAMPLE.standard));
+    press("Simple");
+    expect(example()?.textContent).toBe(unmarked(ONBOARDING_SAMPLE.simple));
+  });
+
+  it("keeps the step short", () => {
+    mount();
+    const words = (dialog()!.querySelector(".onboarding__body")!.textContent ?? "").split(/\s+/).filter(Boolean);
+    expect(words.length).toBeLessThan(90);
   });
 
   it("lets the learner choose, and the choice is the store's mode", () => {
     mount();
-    expect(buttonByText("Use Plain")!.getAttribute("aria-pressed")).toBe("true");
-    expect(buttonByText("Use Standard")!.getAttribute("aria-pressed")).toBe("false");
-    press("Use Standard");
+    expect(buttonByText("Plain")!.getAttribute("aria-pressed")).toBe("true");
+    expect(buttonByText("Standard")!.getAttribute("aria-pressed")).toBe("false");
+    press("Standard");
     expect(state().mode).toBe("standard");
-    expect(buttonByText("Use Standard")!.getAttribute("aria-pressed")).toBe("true");
-    expect(buttonByText("Use Plain")!.getAttribute("aria-pressed")).toBe("false");
-    press("Use Simple");
+    expect(buttonByText("Standard")!.getAttribute("aria-pressed")).toBe("true");
+    expect(buttonByText("Plain")!.getAttribute("aria-pressed")).toBe("false");
+    press("Simple");
     expect(state().mode).toBe("simple");
-    expect(buttonByText("Use Simple")!.getAttribute("aria-pressed")).toBe("true");
-    expect(buttonByText("Use Standard")!.getAttribute("aria-pressed")).toBe("false");
-    press("Use Plain");
+    expect(buttonByText("Simple")!.getAttribute("aria-pressed")).toBe("true");
+    expect(buttonByText("Standard")!.getAttribute("aria-pressed")).toBe("false");
+    press("Plain");
     expect(state().mode).toBe("plain");
   });
 });
@@ -320,7 +333,7 @@ describe("skipping", () => {
 
   it("Escape skips from any step, keeping the choices already made", () => {
     mount();
-    press("Use Standard");
+    press("Standard");
     toStep(1);
     key(heading()!, { key: "Escape" });
     expect(state().onboarded).toBe(true);
@@ -354,7 +367,7 @@ describe("keyboard focus", () => {
     const focusable = buttons();
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
-    expect(first.textContent).toContain("Use Simple");
+    expect(first.textContent).toContain("Simple");
 
     last.focus();
     expect(document.activeElement).toBe(last);
