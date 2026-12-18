@@ -1,0 +1,13 @@
+# Store text with LF line endings everywhere, whatever the OS.
+* text=auto eol=lf
+
+# Binary files: never convert line endings or try to diff them.
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.ico   binary
+*.icns  binary
+*.mp4   binary
+*.onnx  binary
+*.f32   binary
