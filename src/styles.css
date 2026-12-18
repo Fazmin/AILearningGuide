@@ -10163,7 +10163,7 @@ input[type="range"]::-webkit-slider-thumb {
 .onboarding {
   display: flex;
   flex-direction: column;
-  width: min(72rem, 100%);
+  width: min(44rem, 100%);
   max-height: 100%;
   overflow: hidden;
   border: 1px solid var(--line-strong);
@@ -10264,14 +10264,6 @@ input[type="range"]::-webkit-slider-thumb {
   line-height: 1.6;
 }
 
-.onboarding__source,
-.onboarding__hint {
-  margin: 0 0 0.8rem;
-  color: var(--muted);
-  font-size: 0.8125rem;
-  line-height: 1.5;
-}
-
 .onboarding-modes,
 .onboarding-options {
   display: grid;
@@ -10283,18 +10275,108 @@ input[type="range"]::-webkit-slider-thumb {
   margin-bottom: 0.9rem;
 }
 
-/* Three modes sit side by side so their samples compare at a glance, then stack when narrow. */
+/* Three small cards in a row, one per level, that stack when the window is narrow. */
 .onboarding-modes {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 620px) {
   .onboarding-modes {
     grid-template-columns: 1fr;
   }
 }
 
-.onboarding-mode,
+.onboarding-mode {
+  display: flex;
+  flex-direction: column;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  background: var(--panel-solid);
+  gap: 0.3rem;
+  text-align: left;
+}
+
+.onboarding-mode:hover {
+  border-color: var(--forward);
+}
+
+.onboarding-mode[aria-pressed="true"] {
+  border-color: var(--forward);
+  background: color-mix(in srgb, var(--forward) 8%, var(--panel-solid));
+  box-shadow: inset 0 0 0 1px var(--forward);
+}
+
+.onboarding-mode__label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+/* A radio-style dot, so the three cards read as "pick one". */
+.onboarding-mode__mark {
+  display: grid;
+  flex: 0 0 auto;
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 50%;
+  place-items: center;
+}
+
+.onboarding-mode[aria-pressed="true"] .onboarding-mode__mark {
+  border-color: var(--forward);
+  color: white;
+  background: var(--forward);
+}
+
+.onboarding-mode__mark svg {
+  width: 0.7rem;
+  height: 0.7rem;
+  stroke-width: 3;
+}
+
+.onboarding-mode__hint {
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+/* One example, in whichever level is picked. */
+.onboarding-sample {
+  margin: 0.9rem 0 0;
+  padding: 0.7rem 0.9rem;
+  border-left: 0.2rem solid var(--forward);
+  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+  background: var(--panel-muted);
+}
+
+.onboarding-sample figcaption {
+  margin-bottom: 0.3rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.onboarding-sample p {
+  /* Three lines, so the dialog does not change height when a shorter example is picked. */
+  min-height: 4.8em;
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.onboarding-sample code {
+  font-family: "JetBrains Mono Variable", monospace;
+  font-size: 0.8em;
+  overflow-wrap: anywhere;
+}
+
 .onboarding-option {
   display: flex;
   flex-direction: column;
@@ -10305,20 +10387,6 @@ input[type="range"]::-webkit-slider-thumb {
   gap: 0.55rem;
 }
 
-.onboarding-mode.is-selected {
-  border-color: var(--forward);
-  background: color-mix(in srgb, var(--forward) 7%, var(--panel-solid));
-}
-
-.onboarding-mode__top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.onboarding-mode h3,
 .onboarding-option h3 {
   display: flex;
   align-items: center;
@@ -10333,7 +10401,6 @@ input[type="range"]::-webkit-slider-thumb {
   color: var(--forward);
 }
 
-.onboarding-mode__lead,
 .onboarding-option p {
   margin: 0;
   color: var(--ink-soft);
@@ -10345,25 +10412,6 @@ input[type="range"]::-webkit-slider-thumb {
   color: var(--muted);
 }
 
-.onboarding-mode__sample {
-  flex: 1 1 auto;
-  margin: 0;
-  padding: 0.7rem 0.8rem;
-  border-left: 0.2rem solid var(--line-strong);
-  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
-  color: var(--ink);
-  background: var(--panel-solid);
-  font-size: 0.875rem;
-  line-height: 1.6;
-}
-
-.onboarding-mode__sample code {
-  font-family: "JetBrains Mono Variable", monospace;
-  font-size: 0.8em;
-  overflow-wrap: anywhere;
-}
-
-.onboarding-mode__choose,
 .onboarding-setup button {
   display: flex;
   align-items: center;
@@ -10380,15 +10428,12 @@ input[type="range"]::-webkit-slider-thumb {
   text-align: left;
 }
 
-.onboarding-mode__choose:hover,
 .onboarding-setup button:hover,
-.onboarding-mode__choose[aria-pressed="true"],
 .onboarding-setup button[aria-pressed="true"] {
   border-color: var(--forward);
   background: color-mix(in srgb, var(--forward) 9%, var(--panel-solid));
 }
 
-.onboarding-mode__choose svg,
 .onboarding-setup button svg {
   flex: 0 0 auto;
   width: 0.9rem;

@@ -1,18 +1,18 @@
 /**
- * The three paragraphs the welcome tour shows side by side. They are copied word for word from the
- * "What it is" section of the Next-token prediction lab (content/simple.mdx, content/plain.mdx and
- * content/standard.mdx), so the sample is true to what the learner will actually read.
- * `onboarding-sample.test.ts` fails if any paragraph stops appearing in its source file; update the
- * strings here when that happens.
+ * The example the welcome tour shows for whichever level is picked. Each string is copied word for
+ * word from the opening of "The big picture" in the Next-token prediction lab (content/simple.mdx,
+ * content/plain.mdx and content/standard.mdx), so the example is true to what the learner will
+ * actually read. `onboarding-sample.test.ts` fails if any of them stops appearing in its source file;
+ * update the strings here when that happens.
  */
 export const ONBOARDING_SAMPLE = {
   moduleSlug: "next-token-prediction",
   moduleTitle: "Next-token prediction",
-  section: "What it is",
+  section: "The big picture",
   simple:
-    "A step called **softmax** turns the logits into odds that are all positive and add up to 100%. It follows one rule. Take two characters whose scores are one point apart. The higher one gets about 2.7 times the odds of the lower one. Softmax shares out the full 100% so that this rule holds for every pair of characters.",
+    "A chatbot builds every reply one small piece at a time. The program behind it is called a **language model**. Before each piece, it works out the odds for every piece that could come next.",
   plain:
-    "A step called **softmax** turns the logits into odds that are all positive and add up to 100%. It follows one rule: every extra point of score makes a character about 2.7 times as likely as a character with one point less. Softmax then shares out the full 100% so that this rule holds for every pair of characters.",
+    "Every reply a chatbot writes is built one small piece at a time. Before each piece, the program behind the chatbot, called a **language model**, works out the odds for every piece that could come next.",
   standard:
-    "The forward pass ends with a vector of **logits**, one unnormalized score per vocabulary entry. **Softmax** turns them into probabilities: `p_i = exp(z_i / T) / Σ exp(z_j / T)`. One token is drawn, appended to the context, and the calculation runs again on the longer sequence. That loop is what **autoregressive** means.",
+    "This module is about the step a text-generating language model repeats: from the tokens so far, compute a probability for each possible next token, draw one, append it, and run again.",
 } as const;
